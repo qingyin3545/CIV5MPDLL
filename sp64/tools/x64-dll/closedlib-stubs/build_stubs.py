@@ -58,8 +58,9 @@ LLVM_BIN = Path(os.environ.get('SP64_LLVM_BIN') or
                  else r'C:\Program Files\LLVM\bin'))
 CLANG_CL = LLVM_BIN / 'clang-cl.exe'
 LLD_LINK = LLVM_BIN / 'lld-link.exe'
-VCVARS64 = x64build.VCVARS64 if x64build.IS_ARM64 else Path(os.environ.get('SP64_VCVARS64') or
-               r'C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat')
+# 2026-12-14: build.py's probe (SP64_VCVARS64, then every VS 2022 edition incl. Enterprise on CI runners) instead of
+# the hardcoded Community path, which does not exist on a GitHub windows runner (VS 2022 Enterprise).
+VCVARS64 = x64build.VCVARS64
 DEFAULT_SRC = x64build.DEFAULT_SRC  # used only if at the commit of deps/dll.lock
 
 # Same as tools/x64-dll/build.py (issue 1001).
@@ -142,7 +143,8 @@ def fail(msg):
 
 def vcvars_env():
     # VSCMD_SKIP_SENDTELEMETRY: vcvars otherwise starts a background PowerShell for its telemetry (bug 0108; 0147)
-    out = subprocess.run(f'"{VCVARS64}" >NUL && set', shell=True, capture_output=True, text=True, errors='replace',
+    # /d mirrors build.py run_vcvars: skips cmd AutoRun (broken on CI runners, fails with "cannot find the path").
+    out = subprocess.run(f'cmd /d /s /c ""{VCVARS64}" >NUL && set"', capture_output=True, text=True, errors='replace',
                          env=dict(os.environ, VSCMD_SKIP_SENDTELEMETRY='1'))
     if out.returncode != 0:
         fail(f'vcvars64.bat failed (rc={out.returncode}): {out.stderr.strip()[:200]}')

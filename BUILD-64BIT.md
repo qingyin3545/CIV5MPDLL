@@ -27,6 +27,11 @@
    ```
    依次构建 server.exe、32 位代理、shell_composite、x64 游戏 DLL，最后组装插件目录并派生 purity.tsv、
    写 shell_composite.sha256。首次运行会先把 `deps/vp64build-rel.tar.gz` 解压到 `BuildTemp\`。
+   使用以下指令构建debug版本的CvGameCore_Expansion2_x64.dll
+   ```
+   build_x64.cmd deps-debug
+   build_x64.cmd debug
+   ```
 
 4. **产物**
    - `BuildOutput\VS2022_Releasex64\CvGameCore_Expansion2.dll`：x64 游戏核心

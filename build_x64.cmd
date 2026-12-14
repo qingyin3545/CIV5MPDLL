@@ -83,7 +83,7 @@ exit /b 0
 :depsdebug
 rem The debug DLL is compiled without VPDEBUG in its own sources, but the stubs are: FAutoVariableBase grows
 rem members under VPDEBUG, so a debug DLL must link debug stubs (a mismatch is a silent layout difference).
-if "%SP64_TOOLCHAIN%"=="" if exist "%REPO%\sp64\tools\x64-dll\build_stubs.py" set "SP64_TOOLCHAIN=%REPO%\sp64"
+if "%SP64_TOOLCHAIN%"=="" if exist "%REPO%\sp64\tools\x64-dll\closedlib-stubs\build_stubs.py" set "SP64_TOOLCHAIN=%REPO%\sp64"
 if "%SP64_TOOLCHAIN%"=="" set "SP64_TOOLCHAIN=%TEMP%\vp64src1"
 if "%SP64_DEPS_DBG%"=="" set "SP64_DEPS_DBG=%TEMP%\vp64build-dbg"
 set "STUBS=%SP64_DEPS_DBG%\stubs"
@@ -95,15 +95,22 @@ if not exist "%TDIR%\closedlib-stubs\build_stubs.py" (
 )
 if not exist "%STUBS%" mkdir "%STUBS%"
 set "PYTHONIOENCODING=utf-8"
+rem 2026-12-14: a fresh clone has no third-party cache yet (first build_sp64.cmd run only extracts the release
+rem deps); feed the stubs and the database library from the vendored deps\ tarballs when they are there.
+set "LUA_TGZ="
+if exist "%REPO%\deps\lua-5.1.4.tar.gz" set "LUA_TGZ=--lua-tarball "%REPO%\deps\lua-5.1.4.tar.gz""
+set "SQLITE_ZIP="
+if exist "%REPO%\deps\sqlite-amalgamation-3071700.zip" set "SQLITE_ZIP=--sqlite-zip "%REPO%\deps\sqlite-amalgamation-3071700.zip""
 echo build_x64: debug dependencies -^> %STUBS%
-python "%TDIR%\closedlib-stubs\build_stubs.py" --out "%STUBS%" --config debug --src "%REPO%" --unlocked --exclude-groups CvGameDatabase,CvLocalization --offline
+python "%TDIR%\closedlib-stubs\build_stubs.py" --out "%STUBS%" --config debug --src "%REPO%" --unlocked --exclude-groups CvGameDatabase,CvLocalization --offline %LUA_TGZ%
 if errorlevel 1 (echo build_x64: FAILED: the debug stubs & goto :fail)
-python "%TDIR%\cvgamedatabase\build_db.py" --out "%STUBS%" --arch x64 --config debug --src "%REPO%" --unlocked
+python "%TDIR%\cvgamedatabase\build_db.py" --out "%STUBS%" --arch x64 --config debug --src "%REPO%" --unlocked %SQLITE_ZIP%
 if errorlevel 1 (echo build_x64: FAILED: the debug CvGameDatabase & goto :fail)
 python "%TDIR%\cvlocalization\build_loc.py" --out "%STUBS%" --arch x64 --config debug --src "%REPO%" --unlocked --db-dir "%STUBS%"
 if errorlevel 1 (echo build_x64: FAILED: the debug CvLocalization & goto :fail)
 if "%SP64_PROTOBUF_LIB%"=="" set "SP64_PROTOBUF_LIB=%TEMP%\protobuf-obj\libprotobuf-lite-x64.lib"
 if not exist "%SP64_PROTOBUF_LIB%" if exist "%TEMP%\vp64build-rel\stubs\libprotobuf-lite-x64.lib" set "SP64_PROTOBUF_LIB=%TEMP%\vp64build-rel\stubs\libprotobuf-lite-x64.lib"
+if not exist "%SP64_PROTOBUF_LIB%" if exist "%REPO%\BuildTemp\vp64build-rel\stubs\libprotobuf-lite-x64.lib" set "SP64_PROTOBUF_LIB=%REPO%\BuildTemp\vp64build-rel\stubs\libprotobuf-lite-x64.lib"
 if not exist "%SP64_PROTOBUF_LIB%" (
   echo build_x64.cmd: no libprotobuf-lite-x64.lib at "%SP64_PROTOBUF_LIB%": set SP64_PROTOBUF_LIB
   goto :fail
