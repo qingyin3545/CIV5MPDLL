@@ -21233,6 +21233,11 @@ int CvPlayer::GetMinorFriendshipDecayMod() const
 		iDecay += GetDiplomaticOverextensionDecayPenalty();
 	}
 #endif
+#if defined(MOD_VOTING_NEW_EFFECT_FOR_SP)
+	// Non-Aligned Movement: global city-state influence decay modifier
+	if (MOD_VOTING_NEW_EFFECT_FOR_SP)
+		iDecay += GC.getGame().GetGameLeagues()->GetNonAlignedMovementInfluenceDecayModifier();
+#endif
 	return iDecay;
 }
 
@@ -33770,6 +33775,11 @@ void CvPlayer::ChangeNumCityStateAllies(int iChange)
 		CvPlayerCityStateUA* pUA = GetPlayerCityStateUA();
 		if (pUA)
 			iMod += pUA->GetAllyInfluenceModFromBornGreatPerson();
+#if defined(MOD_VOTING_NEW_EFFECT_FOR_SP)
+		// Non-Aligned Movement: global ally threshold percentage modifier
+		if (MOD_VOTING_NEW_EFFECT_FOR_SP)
+			iMod += GC.getGame().GetGameLeagues()->GetNonAlignedMovementAlliesThresholdModifier();
+#endif
 		// Cap reduction at 50% so the allies threshold never falls below the friends threshold (FRIENDSHIP_THRESHOLD_FRIENDS)
 		return max(iMod, -50);
 	}
